@@ -1,0 +1,70 @@
+// fn multithread_matching(
+//     tree: Arc<Tree>,
+//     case_sensitive: bool,
+//     pola: Arc<String>,
+//     file_per_thread: usize,
+// ) {
+//     let file_count = tree.file_count();
+//     let mut sisa = file_per_thread % file_count;
+//     if file_count < file_per_thread {
+//         sisa = file_count;
+//     }
+//     let thread_count = ((file_count - sisa) / file_per_thread);
+//     let mut handlers = vec![];
+//     let mut counter_files = 0;
+//     for i in 0..thread_count {
+//         println!("Create thread: {}", i);
+//         println!(
+//             "membuat thread untuk rentang {}-{}",
+//             counter_files,
+//             counter_files + (file_per_thread - 1)
+//         );
+//         // continue;
+//         counter_files += file_per_thread;
+//         let tree_clone = Arc::clone(&tree);
+//         let pola_clone = Arc::clone(&pola);
+
+//         let handler = thread::spawn(move || {
+//             let rentang = (counter_files - file_per_thread, counter_files);
+
+//             for i in rentang.0..rentang.1 {
+//                 let raw_name = tree_clone.file_name(i);
+//                 // println!("{:?}", pola_clone.as_bytes());
+//                 let cocok = if case_sensitive {
+//                     kmp_str_matching(&raw_name, pola_clone.as_bytes())
+//                 } else {
+//                     kmp_str_matching(&raw_name.to_ascii_lowercase(), pola_clone.as_bytes())
+//                 };
+//                 if cocok {
+//                     println!("{i} {}", tree_clone.file_path(i).display());
+//                 }
+//             }
+//         });
+//         handlers.push(handler);
+//     }
+
+//     if sisa > 0 {
+//         let tree_clone = Arc::clone(&tree);
+//         let pola_clone = Arc::clone(&pola);
+//         let sisa_handler = thread::spawn(move || {
+//             let rentang = (counter_files, file_count);
+//             println!("{:?}", rentang);
+//             for i in rentang.0..rentang.1 {
+//                 let raw_name = tree_clone.file_name(i);
+//                 // println!("{:?}", pola_clone.as_bytes());
+//                 let cocok = if case_sensitive {
+//                     kmp_str_matching(&raw_name, pola_clone.as_bytes())
+//                 } else {
+//                     kmp_str_matching(&raw_name.to_ascii_lowercase(), pola_clone.as_bytes())
+//                 };
+//                 if cocok {
+//                     println!("{i} {}", tree_clone.file_path(i).display());
+//                 }
+//             }
+//         });
+//         handlers.push(sisa_handler);
+//     }
+//     for handler in handlers {
+//         handler.join().unwrap()
+//     }
+// }

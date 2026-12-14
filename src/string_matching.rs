@@ -85,6 +85,8 @@ fn lps(pat: &[u8], out: &mut [usize]) {
 
 #[cfg(test)]
 mod tests {
+    use crate::string_matching::kmp_str_matching;
+
     use super::naive_contains;
 
     #[test]
@@ -92,6 +94,10 @@ mod tests {
         assert!(naive_contains(b"main.rs", b"main"));
         assert!(naive_contains(b"my_main.rs", b"main"));
         assert!(naive_contains(b"lib.rs", b".rs"));
+
+        assert!(kmp_str_matching(b"main.rs", b"main"));
+        assert!(kmp_str_matching(b"my_main.rs", b"main"));
+        assert!(kmp_str_matching(b"lib.rs", b".rs"));
     }
 
     #[test]
@@ -99,11 +105,17 @@ mod tests {
         assert!(!naive_contains(b"lib.rs", b"main"));
         assert!(!naive_contains(b"ab", b"abc")); // pola lebih panjang dari teks
         assert!(!naive_contains(b"Main.rs", b"main")); // case-sensitive
+
+        assert!(!kmp_str_matching(b"lib.rs", b"main"));
+        assert!(!kmp_str_matching(b"ab", b"abc")); // pola lebih panjang dari teks
+        assert!(!kmp_str_matching(b"Main.rs", b"main")); // case-sensitive
     }
 
     #[test]
     fn pola_kosong_selalu_cocok() {
         assert!(naive_contains(b"apa saja", b""));
         assert!(naive_contains(b"", b""));
+        assert!(kmp_str_matching(b"apa saja", b""));
+        assert!(kmp_str_matching(b"", b""));
     }
 }

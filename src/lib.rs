@@ -112,18 +112,18 @@ impl Tree {
         self.name(&self.list_files[i]).as_bytes()
     }
 
-    pub fn file_path(&self, i: usize) -> PathBuf {
-        let f = &self.list_files[i];
+    pub fn file_path(&self, i: &usize) -> PathBuf {
+        let f = &self.list_files[*i];
         let mut p = self.folder_path(f.parent_index.expect("file selalu punya parent"));
         p.push(self.name(f));
         p
     }
-    fn search<'a, F>(&'a self, pattern: &'a [u8], f: F) -> impl Iterator<Item = usize> + 'a
-    where
-        F: Fn(&[u8], &[u8]) -> bool + 'a,
-    {
-        (0..self.file_count()).filter(move |&i| f(self.file_name(i), pattern))
-    }
+    // fn search<'a, F>(&'a self, pattern: &'a [u8], f: F) -> impl Iterator<Item = usize> + 'a
+    // where
+    //     F: Fn(&[u8], &[u8]) -> bool + 'a,
+    // {
+    //     (0..self.file_count()).filter(move |&i| f(self.file_name(i), pattern))
+    // }
 }
 
 /// DFS iteratif single-thread dengan `Vec` sebagai stack.
@@ -159,3 +159,6 @@ pub fn scan(root: &Path) -> Tree {
     }
     tree
 }
+
+//tujuan bagaimana mendesain algoritma dfs dengan penerapan multi thread.
+// pub fn multithread_scan(root: &Path) -> Tree {}
