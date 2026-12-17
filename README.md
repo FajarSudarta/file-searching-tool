@@ -1,14 +1,14 @@
 # file-searching-tool
-Sebuah alat berbasis Commnad-Line Interface untuk melakukan pencarian file pada filesystem di sistem operasi.
-tool CLI ini ditulis menggunakan Bahasa Pemrograman Rust.
+Sebuah alat berbasis Command-Line Interface yang di tulis menggunakan Bahasa Pemrograman Rust, untuk melakukan pencarian file pada filesystem di sistem operasi.
 
 Implementasi dan kombinasi 2 Algoritma sebagai 2 jenis peran.
 # Ide Dasar
- JIka di Visualisasikan Direktori pada filesystem, mirip dengan struktur data Tree.
+ Jika di Visualisasikan Direktori pada filesystem, mirip dengan struktur data Tree.
 Maka dari struktur data tree bisa digunakan untuk menyimpan hasil indexing dari nama - nama folder direktori dan beserta juga nama file. 
 
-<!--Perhatian: Ide dasar yang dijelaskan akan berbeda dengan implementasi secara mekanisme dan alur.
-dikarenakan optimasi alokasi memori.-->
+Perhatian: Ide dasar yang dijelaskan berbeda dengan implementasi secara mekanisme dan alur.
+dikarenakan optimasi alokasi memori.
+
 
 ## Representasi data (Struktur) 
 
@@ -23,7 +23,7 @@ Node menyimpan 2 atribut.
 2. Parent_Index (Option<u32>): Menyimpan alamat index dari file / folder tersenut berada.
 
 
-mengembalikan full path dari sebuah file, dengan cara me rekonstruksi melalui penelurusan dari parent_index. 
+dalam mengembalikan full path dari sebuah file,alat ini bekerja dengan cara me-rekonstruksi melalui penelurusan dari parent_index pada Node.
 
 ## Indexing
 Alat Command Line ini mengimplementasikan Algoritma Depth-First-Search untuk melakukan indexing direktori yang ada di filesystem.
