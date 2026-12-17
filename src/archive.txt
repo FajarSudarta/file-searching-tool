@@ -68,3 +68,26 @@
 //         handler.join().unwrap()
 //     }
 // }
+
+
+//mencoba membuat versi sendiri
+//tujuan bagaimana mendesain algoritma dfs dengan penerapan multi thread.
+// pub fn multithread_scan(root: &Path) -> Tree {
+//     let mut tree = Arc::new(Mutex::new(Tree::default()));
+//     let threads = thread::available_parallelism().map_or(4, NonZeroUsize::get);
+//     let root_idx = tree
+//         .lock()
+//         .unwrap()
+//         .insert_folder(None, &root.to_string_lossy());
+
+//     let mut stack: Arc<Mutex<Vec<(PathBuf, u32)>>> =
+//         Arc::new(Mutex::new(vec![(root.to_path_buf(), root_idx)]));
+//     let mut handlers = vec![];
+
+//     for i in 0..threads.max(1) {
+//         let tree_clone = Arc::clone(&tree);
+//         let stack_clone = Arc::clone(&tree);
+//         let handler = thread::
+//     }
+//     todo!();
+// }

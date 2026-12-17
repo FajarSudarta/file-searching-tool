@@ -1,9 +1,17 @@
 use std::fmt;
 use std::fs;
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::thread;
+use std::vec;
+
+use std::ffi::OsString;
+use std::sync::Condvar;
+// use std::thread;
 #[derive(Default)]
 pub struct Tree {
-    pub name_pool: String, // satu alokasi besar untuk semua nama
+    name_pool: String, // satu alokasi besar untuk semua nama
     list_files: Vec<Node>,
     list_folders: Vec<Node>,
 }
@@ -96,8 +104,11 @@ impl Tree {
 }
 
 impl Tree {
-    pub fn scan(root: &Path) -> Self {
-        scan(root)
+    pub fn single_thread_scan(root: &Path) -> Self {
+        dfs_scan(root)
+    }
+    pub fn multi_thread_scan(root: &Path) -> Self {
+        multithread_scan_dfs(root)
     }
 
     pub fn file_count(&self) -> usize {
@@ -118,16 +129,10 @@ impl Tree {
         p.push(self.name(f));
         p
     }
-    // fn search<'a, F>(&'a self, pattern: &'a [u8], f: F) -> impl Iterator<Item = usize> + 'a
-    // where
-    //     F: Fn(&[u8], &[u8]) -> bool + 'a,
-    // {
-    //     (0..self.file_count()).filter(move |&i| f(self.file_name(i), pattern))
-    // }
 }
 
 /// DFS iteratif single-thread dengan `Vec` sebagai stack.
-pub fn scan(root: &Path) -> Tree {
+fn dfs_scan(root: &Path) -> Tree {
     let mut tree = Tree::default();
     // menambahkan direktori root ke pohon yang mengembalikan index nya
     let root_idx = tree.insert_folder(None, &root.to_string_lossy());
@@ -160,5 +165,93 @@ pub fn scan(root: &Path) -> Tree {
     tree
 }
 
-//tujuan bagaimana mendesain algoritma dfs dengan penerapan multi thread.
-// pub fn multithread_scan(root: &Path) -> Tree {}
+struct Shared {
+    tree: Tree,
+    stack: Vec<(PathBuf, u32)>, // folder yang menunggu dibaca
+    active: usize,              // jumlah worker yang sedang membaca folder
+}
+
+fn worker(shared: &Mutex<Shared>, cv: &Condvar) {
+    // buffer lokal, kapasitasnya dipakai ulang antar folder
+    let mut files: Vec<OsString> = Vec::new();
+    let mut dirs: Vec<(OsString, PathBuf)> = Vec::new();
+
+    loop {
+        // FASE 1 (pegang lock): ambil satu pekerjaan
+        let (dir, dir_index) = {
+            let guard = shared.lock().unwrap();
+            // tidur selama stack kosong TAPI masih ada yang bisa menghasilkan kerjaan
+            let mut s = cv
+                .wait_while(guard, |s| s.stack.is_empty() && s.active > 0)
+                .unwrap();
+            // stack kosong dan active == 0: seluruh scan selesai
+            let Some(job) = s.stack.pop() else { return };
+            s.active += 1;
+            job
+        }; // lock dilepas di sini
+
+        // FASE 2 (tanpa lock): semua syscall terjadi paralel
+        //melakukan eksplorasi pada satu percabangan
+        if let Ok(entries) = fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let Ok(ft) = entry.file_type() else { continue };
+                if ft.is_dir() {
+                    dirs.push((entry.file_name(), entry.path()));
+                } else if ft.is_file() {
+                    files.push(entry.file_name());
+                }
+            }
+            //bagaimana jika melakukan perbangan lagi sampai bottom berdasarkan hanya semua dari dirs?
+        }
+
+        // FASE 3 (pegang lock): commit hasil satu folder sekaligus
+        let wake = {
+            let mut guard = shared.lock().unwrap();
+            let s = &mut *guard;
+            let found_dirs = !dirs.is_empty();
+
+            for name in files.drain(..) {
+                s.tree.insert_file(dir_index, &name.to_string_lossy());
+            }
+            for (name, path) in dirs.drain(..) {
+                let idx = s
+                    .tree
+                    .insert_folder(Some(dir_index), &name.to_string_lossy());
+                s.stack.push((path, idx));
+            }
+
+            // dikurangi SETELAH anak-anaknya masuk stack
+            s.active -= 1;
+            found_dirs || (s.active == 0 && s.stack.is_empty())
+        };
+
+        // bangunkan worker lain kalau ada kerjaan baru, atau kalau sudah selesai
+        if wake {
+            cv.notify_all();
+        }
+    }
+}
+fn multithread_scan_dfs(root: &Path) -> Tree {
+    let threads = thread::available_parallelism().map_or(4, NonZeroUsize::get);
+    multithread_scan_with(root, threads)
+}
+
+fn multithread_scan_with(root: &Path, threads: usize) -> Tree {
+    let mut tree = Tree::default();
+    let root_idx = tree.insert_folder(None, &root.to_string_lossy());
+
+    let shared = Mutex::new(Shared {
+        tree,
+        stack: vec![(root.to_path_buf(), root_idx)],
+        active: 0,
+    });
+    let cv = Condvar::new();
+
+    thread::scope(|scope| {
+        for _ in 0..threads.max(1) {
+            scope.spawn(|| worker(&shared, &cv));
+        }
+    }); // otomatis join semua worker
+
+    shared.into_inner().unwrap().tree
+}
