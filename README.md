@@ -32,7 +32,10 @@ dalam mengembalikan full path dari sebuah file,alat ini bekerja dengan cara me-r
 
 ## Peran Indexing
 Alat Command Line ini mengimplementasikan Algoritma Depth-First-Search untuk melakukan indexing direktori yang ada di filesystem.
+Algoritma DFS berperan dalam melakukan penelusuran ke semua direktori sampai dasar dari filesystem.
 
 ## Peran Matching
 Alat CLi ini mengimpelementasikan Knutt-Moore-Pratt dan Naive Matching sebagai algoritma pencocokan string.
-Ketika melakukan matching string, algoritma matching hanya akan berfokus pada mencocokkan string yang ada pada list_files yang ada pada struktur data Tree
+
+Ketika melakukan matching string, algoritma matching hanya akan berfokus pada mencocokkan string yang ada pada list_files yang ada pada struktur data Tree.
+Sehingga sisanya ketika suaut node pada list_files terpilih atau termasuk dalam klasifikasi matching, Node hanya perlu merekonstruksi direktori fuill path berdasrkan parent index.
