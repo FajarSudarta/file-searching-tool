@@ -1,3 +1,5 @@
 /target/
 /src/catatan.txt
 /catatan_commit.txt
+/Archive
+/.gitignore

@@ -93,7 +93,7 @@ fn main() {
     let hasil;
     let start_matching;
     let mut duration = Duration::from_secs(0);
-    if pola == " " && exclude == false {
+    if pola == "--all" && exclude == false {
         for i in 0..tree.file_count() {
             println!("{} {}", i, tree.file_path(&i).display());
         }
@@ -145,7 +145,6 @@ fn single_thread_matching(
     }
     result
 }
-//design oleh  claude
 fn multithread_matching(
     tree: &Tree,
     case_sensitive: bool,
@@ -197,7 +196,7 @@ fn multithread_matching(
 fn usage_error(prog: &str, msg: &str) -> ! {
     eprintln!("Error: {msg}");
     eprintln!(
-        "Pakai: {prog} <folder> [--exclude] <pola / ' '> [--case-sensitive] [--multi-matching] [--multi-scanning] [--open <index>]"
+        "Pakai: {prog} <folder> [--exclude] <pola / --all> [--case-sensitive] [--multi-matching] [--multi-scanning] [--open <index>]"
     );
     process::exit(1);
 }
@@ -211,3 +210,5 @@ fn open_default(path: &Path) -> io::Result<()> {
     Command::new("xdg-open").arg(path).spawn()?;
     Ok(())
 }
+
+fn help_function() {}

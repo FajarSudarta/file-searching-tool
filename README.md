@@ -39,6 +39,3 @@ Alat CLi ini mengimpelementasikan Knutt-Moore-Pratt dan Naive Matching sebagai a
 
 Ketika melakukan matching string, algoritma matching hanya akan berfokus pada mencocokkan string yang ada pada list_files yang ada pada struktur data Tree.
 Sehingga sisanya ketika suaut node pada list_files terpilih atau termasuk dalam klasifikasi matching, Node hanya perlu merekonstruksi direktori fuill path berdasrkan parent index.
-
-
-perubahan 123
