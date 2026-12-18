@@ -1,0 +1,7 @@
+topik commit: Optimisasi pada algoritma kmp string matching di file matching.rs
+
+Deskripsi:
+Algoritma fungsi lps tiap kali melakukan proses matching selalu melakukan alokasi memori tiap kali melakukan matching per iterasi list_files.
+
+sehingga perubahan kali ini emnyimpan data lps dan pola matching yang mau dibandingkan data tipe data struktur (struct)
+membuat KmpPattern object, sehingga lps hanya dilakukan dalam satu kali inisialisasi struct tiap kali mau melakukan matching ke semua file yang telah ter indeks.

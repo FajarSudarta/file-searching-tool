@@ -1,7 +1,6 @@
 mod string_matching;
 use file_searching_tool::Tree;
-// use file_searching_tool::multithread_scan;
-// use file_searching_tool::scan;
+
 use std::env;
 use std::io;
 use std::path::Path;
@@ -9,9 +8,8 @@ use std::process::{self, Command};
 use std::thread;
 use std::time::Duration;
 use std::time::Instant;
-use string_matching::kmp_str_matching;
-// use std::path::PathBuf;
-// use std::sync::Arc;
+use string_matching::KmpPattern;
+// use string_matching::kmp_str_matching;
 
 fn main() {
     let mut args = env::args();
@@ -67,8 +65,7 @@ fn main() {
     if !case_sensitive {
         pola = pola.to_ascii_lowercase();
     }
-    // println!("{} {} {}", folder.as_str(), exclude, pola.as_str());
-    // return;
+
     let start_scanning = Instant::now();
     let tree;
     if multi_scanning {
@@ -101,16 +98,15 @@ fn main() {
             println!("{} {}", i, tree.file_path(&i).display());
         }
     } else if pola != " " {
+        let kmp_obj = KmpPattern::new(&pola.as_bytes());
         if multi_matching {
             start_matching = Instant::now();
-            hasil = multithread_matching(&tree, case_sensitive, pola.as_bytes(), exclude);
-            // multithread_matching(Arc::new(tree), case_sensitive, Arc::new(pola), 75);
+            hasil = multithread_matching(&tree, case_sensitive, exclude, &kmp_obj);
             duration = start_matching.elapsed(); // hanya pencarian, tanpa print
         } else {
             start_matching = Instant::now();
-            hasil = single_thread_matching(&tree, case_sensitive, &pola, exclude);
+            hasil = single_thread_matching(&tree, case_sensitive, exclude, &kmp_obj);
             duration = start_matching.elapsed();
-            // println!("Waktu eksekusi: {:?}", duration);
         }
         for i in hasil.iter() {
             println!("{} {}", i, tree.file_path(i).display());
@@ -128,16 +124,18 @@ fn main() {
 fn single_thread_matching(
     tree: &Tree,
     case_sensitive: bool,
-    pola: &String,
+    // pola: &String,
     exclude: bool,
+    kmp_obj: &KmpPattern,
 ) -> Vec<usize> {
     let mut result = vec![];
+    // let kmp_obj = KmpPattern::new(pola.as_bytes());
     for i in 0..tree.file_count() {
         let raw_name = tree.file_name(i);
         let cocok = if case_sensitive {
-            kmp_str_matching(raw_name, pola.as_bytes())
+            kmp_obj.contains(raw_name)
         } else {
-            kmp_str_matching(&raw_name.to_ascii_lowercase(), pola.as_bytes())
+            kmp_obj.contains(raw_name)
         };
         if cocok && exclude == false {
             result.push(i);
@@ -151,13 +149,14 @@ fn single_thread_matching(
 fn multithread_matching(
     tree: &Tree,
     case_sensitive: bool,
-    pola: &[u8],
+    // pola: &[u8],
     exclude: bool,
+    kmp_obj: &KmpPattern,
 ) -> Vec<usize> {
     let n = tree.file_count();
     let workers = thread::available_parallelism().map_or(4, |x| x.get());
     let chunk = n.div_ceil(workers).max(1);
-
+    // let kmp_obj = KmpPattern::new(pola);
     thread::scope(|s| {
         let handles: Vec<_> = (0..n)
             .step_by(chunk)
@@ -168,11 +167,13 @@ fn multithread_matching(
                     for i in start..(start + chunk).min(n) {
                         let name = tree.file_name(i);
                         let cocok = if case_sensitive {
-                            kmp_str_matching(name, pola)
+                            // kmp_str_matching(name, pola)
+                            kmp_obj.contains(name)
                         } else {
                             buf.clear();
                             buf.extend(name.iter().map(u8::to_ascii_lowercase));
-                            kmp_str_matching(&buf, pola)
+                            // kmp_str_matching(&buf, pola)
+                            kmp_obj.contains(&buf)
                         };
                         if cocok && exclude == false {
                             hasil.push(i);

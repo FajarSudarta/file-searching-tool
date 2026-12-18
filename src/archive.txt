@@ -91,3 +91,43 @@
 //     }
 //     todo!();
 // }
+
+#[allow(clippy::needless_range_loop)]
+pub fn kmp_str_matching(hay: &[u8], pat: &[u8]) -> bool {
+    let n = hay.len();
+    let m = pat.len();
+
+    // Tangani kasus edge-case jika pattern kosong atau lebih panjang dari teks
+    if m == 0 {
+        return true;
+    }
+    if m > n {
+        return false;
+    }
+
+    let mut out_lps = vec![0; m];
+    build_lps(pat, &mut out_lps);
+
+    let mut i = 0;
+    let mut j = 0;
+
+    while i < n {
+        if pat[j] == hay[i] {
+            i += 1;
+            j += 1;
+        }
+
+        // FASE BERHASIL: Seluruh karakter pattern cocok
+        if j == m {
+            return true;
+        } else if i < n && pat[j] != hay[i] {
+            if j != 0 {
+                j = out_lps[j - 1];
+            } else {
+                i += 1;
+            }
+        }
+    }
+
+    false
+}
